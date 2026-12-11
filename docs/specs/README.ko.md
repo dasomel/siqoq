@@ -63,7 +63,7 @@ ActionAdapter
 Physical hardware
 ```
 
-현재 스켈레톤은 safe-by-default입니다. `NoOpPolicy`는 action을 만들지 않고, `AllowListSafetyGate`는 명시적으로 허용하지 않은 action을 모두 거부하며, `MockActionAdapter`는 실제 hardware를 전혀 건드리지 않습니다.
+현재 스켈레톤은 safe-by-default이며 mock 전용입니다. `policy.decide()`는 event를 `MockAction`(`mock=True`)으로 매핑하고, 매핑되지 않은 event type이나 낮은 confidence에는 `noop`을 돌려주며, `SafetyGate`는 action을 `noop`으로 낮출 수만 있고, 유일한 `ActuatorAdapter`인 `MockActuatorAdapter`는 실제 hardware를 전혀 건드리지 않습니다. 위 다이어그램의 `ActionRequest`와 `ActionAdapter`는 코드가 아니라 예정된 이름입니다. [Action Contract v0](action-contract.ko.md)를 참고하세요.
 
 초기 범위:
 
@@ -88,13 +88,13 @@ Siqoq workload를 portable하게 선언하는 형식을 정의합니다.
 - action capability
 - deployment profile
 
-현재는 개요 문서만 있습니다. [Runtime/Capability Contract 개요](runtime-capability-outline.ko.md)를 참고하세요. best-effort host capability는 `siqoq capabilities`로 출력할 수 있습니다.
+첫 declarative workload 형식은 `siqoq.workload.WorkloadSpec`으로 구현되어 있습니다([Workload Spec](workload-spec.ko.md), `siqoq workload validate` 참고). 더 넓은 manifest는 아직 개요 단계이며 [Runtime/Capability Contract 개요](runtime-capability-outline.ko.md)를 참고하세요. best-effort host capability는 `siqoq capabilities`로 출력할 수 있습니다.
 
 ### Capability Contract
 
 Edge node, simulator, adapter가 무엇을 제공할 수 있는지 vendor-specific API를 core scheduler/runtime에 노출하지 않고 표현합니다.
 
-현재 dependency-free bootstrap은 host architecture만 탐지하고 accelerator/sensor/actuator는 vendor-specific probe가 추가되기 전까지 비워 둡니다.
+현재 dependency-free bootstrap(`siqoq.capabilities.discover()`)은 OS와 architecture, 각 optional extra(vision, NATS, MQTT, observability)의 import 가능 여부, GPU probe tool(`nvidia-smi`)이 `PATH`에 있는지(실행하지는 않음)를 보고합니다. sensor/actuator discovery는 adapter별 probe가 추가되기 전까지 비워 둡니다.
 
 ## Versioning 원칙
 
