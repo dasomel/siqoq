@@ -63,7 +63,7 @@ ActionAdapter
 Physical hardware
 ```
 
-The current skeleton is safe-by-default: `NoOpPolicy` emits no actions, `AllowListSafetyGate` allows nothing unless explicitly configured, and `MockActionAdapter` never touches hardware.
+The current skeleton is safe-by-default and mock-only: `policy.decide()` maps an event to a `MockAction` (`mock=True`) and falls back to `noop` for unmapped event types or low confidence, `SafetyGate` can only downgrade an action to `noop`, and `MockActuatorAdapter` (the only `ActuatorAdapter`) never touches hardware. `ActionRequest` and `ActionAdapter` in the diagram above are planned names, not code; see [Action Contract v0](action-contract.md).
 
 Initial scope:
 
@@ -88,13 +88,13 @@ Potential fields:
 - action capabilities
 - deployment profile
 
-This is currently an outline only; see [Runtime/Capability Contract outline](runtime-capability-outline.md). Best-effort host capabilities can be printed with `siqoq capabilities`.
+A first declarative workload format is implemented as `siqoq.workload.WorkloadSpec` (see [Workload Spec](workload-spec.md) and `siqoq workload validate`); the broader manifest is still an outline, see [Runtime/Capability Contract outline](runtime-capability-outline.md). Best-effort host capabilities can be printed with `siqoq capabilities`.
 
 ### Capability Contract
 
 Describes what an edge node, simulator, or adapter can provide without exposing vendor-specific APIs to the core scheduler/runtime.
 
-The dependency-free bootstrap currently detects host architecture and intentionally leaves accelerator/sensor/actuator discovery empty until adapter-specific probes are added.
+The dependency-free bootstrap (`siqoq.capabilities.discover()`) reports OS and architecture, whether each optional extra (vision, NATS, MQTT, observability) is importable, and whether a GPU probe tool (`nvidia-smi`) is on `PATH` without running it; sensor/actuator discovery stays empty until adapter-specific probes are added.
 
 ## Versioning principles
 

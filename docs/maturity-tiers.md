@@ -43,9 +43,10 @@ dependencies introduced at or before that tier.
   `pyproject.toml`, no camera or network hardware. Uses only recorded/generated inputs
   (see `src/siqoq/events.py` for the semantic event contract this tier must emit).
   랩톱과 Python 환경만 있으면 되고, 카메라나 네트워크 하드웨어는 불필요하다.
-- **Demo command / 데모 명령:** `python -m siqoq.cli` (verify exact invocation against
-  `src/siqoq/cli.py` before publishing a specific flag set — CLI surface is still
-  evolving). 정확한 실행 인자는 `src/siqoq/cli.py`의 현재 구현을 확인해야 한다.
+- **Demo command / 데모 명령:** `siqoq demo` (or `python -m siqoq.cli demo`); see
+  `src/siqoq/cli.py` for the current subcommands — the CLI surface is still evolving.
+  `siqoq demo`(또는 `python -m siqoq.cli demo`)로 실행하며, 현재 하위 명령은
+  `src/siqoq/cli.py`에서 확인한다.
 - **Exit / graduation criteria / 졸업 조건:** semantic events are emitted for
   generated/recorded input and covered by automated tests; ready to add a real sensor
   without changing the event contract. 생성·녹화 입력에 대해 시맨틱 이벤트가 발행되고
@@ -60,12 +61,17 @@ dependencies introduced at or before that tier.
   generated/recorded input).
 - **Minimum requirements:** a USB/UVC webcam or similar USB sensor attached to the same
   development laptop; a sensor adapter that emits the same event schema as S0's
-  generated/recorded path. This repo does not yet contain a merged USB sensor adapter in
-  this worktree — status here is "not yet exercised," per AGENTS.md, not a claim of a
-  working implementation. USB 웹캠 등 실제 USB 센서가 필요하며, 이 워크트리에는 아직
-  병합된 USB 센서 어댑터가 없어 "아직 검증되지 않음" 상태다.
-- **Demo command / example:** not yet exercised in this worktree — no committed
-  USB-sensor CLI path to point to yet.
+  generated/recorded path. `UsbWebcamFrameSensor` in `src/siqoq/video_sensors.py`
+  (OpenCV `cv2.VideoCapture`, optional `vision` extra) is the USB/UVC frame adapter: it
+  yields `Frame`s under the same `FrameSensor` contract as `RecordedVideoFileSensor`, with
+  `MockWebcamFrameSensor` as its hardware-free stand-in. It has not been exercised against
+  a physical camera in CI, so status here is "implemented, not yet exercised on hardware,"
+  per AGENTS.md. USB 웹캠 등 실제 USB 센서가 필요하다. `src/siqoq/video_sensors.py`의
+  `UsbWebcamFrameSensor`(OpenCV, 선택적 `vision` extra)가 `RecordedVideoFileSensor`와
+  같은 `FrameSensor` 계약으로 프레임을 내는 USB/UVC 어댑터이고 `MockWebcamFrameSensor`가 하드웨어 없는 대체 구현이지만, CI에서 실제 카메라로 검증되지
+  않았으므로 "구현됨, 하드웨어 미검증" 상태다.
+- **Demo command / example:** none yet — `UsbWebcamFrameSensor` is a library adapter and
+  no CLI subcommand reads from a USB sensor.
 - **Exit criteria:** real USB sensor input produces the same semantic event shape as
   simulated/recorded input, with tests or manual evidence showing sensor-swap
   compatibility.
@@ -80,9 +86,11 @@ dependencies introduced at or before that tier.
   parallel non-hardware path per `docs/architecture.md`'s "Simulation mode").
 - **Minimum requirements:** deterministic scenario/fixture definitions that a simulated
   sensor adapter can replay without physical hardware or a simulator install being
-  mandatory for CI. In this worktree, no merged `scenario.py`/simulation fixtures exist
-  yet — treat as "not yet exercised."
-- **Demo command / example:** not yet exercised in this worktree.
+  mandatory for CI. `src/siqoq/scenario.py` implements this path (`ScenarioConfig`,
+  `run_scenario()`, and a scenario/benchmark catalog runner), with fixtures under
+  `tests/fixtures/` and scenario configs under `examples/`.
+- **Demo command / example:** `siqoq scenario run --config examples/scenario.json` (run
+  from the repository root; CI runs this command).
 - **Exit criteria:** the same downstream pipeline consumes both simulated and
   recorded/real camera input without code changes (per Phase 2 / issue #7 acceptance
   criteria), and at least one deterministic scenario runs reproducibly (CI or documented
@@ -120,12 +128,14 @@ dependencies introduced at or before that tier.
   against a non-edge host — not recommended; edge validation should precede physical
   actuation).
 - **Minimum requirements:** a safety/policy gate in front of any actuator adapter (see
-  `src/siqoq/events.py`/future policy module and `docs/architecture.md`'s "Action
-  adapters" layer), plus a mock actuator adapter for CI. Real ROS 2/MCU/robot hardware is
-  not present in this worktree — stub-level only, per AGENTS.md's actuation-as-high-risk
-  guidance.
-- **Demo command / example:** not yet exercised in this worktree; when implemented, a
-  mock-actuator demo should run without any physical device attached, per Phase 4 /
+  `src/siqoq/policy.py`'s `SafetyGate`/`decide()` and `docs/architecture.md`'s "Action
+  adapters" layer), plus a mock actuator adapter for CI (`MockActuatorAdapter` in
+  `src/siqoq/actuation.py`, `MockGpioAdapter` in `src/siqoq/gpio.py`). Real ROS 2/MCU/robot
+  hardware is not supported — `RealGpioAdapter` is a stub that raises
+  `NotImplementedError`, per AGENTS.md's actuation-as-high-risk guidance.
+- **Demo command / example:** no CLI subcommand yet; the mock-actuator path
+  (`decide_and_execute()` with `MockActuatorAdapter`) is exercised by `tests/` and should
+  stay runnable without any physical device attached, per Phase 4 /
   issue #9's mock-path requirement.
 - **Exit criteria:** reasoning components never directly control hardware; mock path
   exists for CI/local testing; action requests/results observable and traceable; unsafe
@@ -146,10 +156,12 @@ dependencies introduced at or before that tier.
 - **Minimum requirements:** declarative workload spec and GitOps deployment flow across
   multiple edge nodes; Kubernetes/K3s remains optional, only adopted if a single-node
   workflow proves insufficient (per `docs/architecture.md` non-goals and this issue's
-  constraint to keep cloud/K8s optional until justified). Nothing in this worktree
-  implements fleet management yet.
-- **Demo command / example:** not yet exercised in this worktree — no fleet/GitOps
-  tooling exists yet.
+  constraint to keep cloud/K8s optional until justified). Local, file-backed building
+  blocks exist (`siqoq workload validate`, `siqoq fleet list|query|observe`,
+  `siqoq placement check`); no GitOps deployment or multi-node fleet management is
+  implemented.
+- **Demo command / example:** `siqoq fleet list --inventory examples/fleet/inventory.jsonl`
+  shows the local inventory only; no fleet/GitOps rollout tooling exists yet.
 - **Exit criteria:** Kubernetes remains optional for local/single-node use; workload
   definitions portable across supported edge profiles; rollout/rollback documented and
   observable; fleet inventory exposes capabilities without vendor-specific core APIs
