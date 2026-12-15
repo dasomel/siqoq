@@ -23,6 +23,10 @@ All notable changes to Siqoq will be documented in this file.
 - Local read-only web dashboard with a guide page and ko/en text (`siqoq ui serve`)
 - Multi-arch (amd64/arm64) container build
 
+### Changed
+
+- Raise the dev tool floors to the versions verified in the 2026-12 refresh (build 1.6.1, pytest 9.2, ruff 0.17.6) and the build backend floor to hatchling 1.33; the optional extras were verified against opencv-python-headless 5.1, onnxruntime 1.32, nats-py 2.17, paho-mqtt 2.2 and OpenTelemetry 1.45 without changing their floors.
+
 ### Fixed
 
 - `GET /api/snapshot` no longer writes scenario output files
